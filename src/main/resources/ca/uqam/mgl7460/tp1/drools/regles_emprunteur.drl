@@ -1,0 +1,63 @@
+package ca.uqam.mgl7460.tp1.drools;
+
+unit PretsHypothecairesRuleUnitData;
+
+import ca.uqam.mgl7460.tp1.types.modeles.DemandeurPret;
+import ca.uqam.mgl7460.tp1.types.modeles.DemandePret;
+import ca.uqam.mgl7460.tp1.types.modeles.Resultat;
+import ca.uqam.mgl7460.tp1.types.modeles.ResultatTraitement;
+import ca.uqam.mgl7460.tp1.drools.UtilitaireRegles;
+
+// Règle qui initialise la demande comme "ACCEPTEE" si aucun résultat n'est encore défini
+rule "Init - Demande acceptée par defaut"
+when
+    // On sélectionne une DemandePret dont le resultatTraitement est NONDETERMINE
+    $demande : DemandePret( resultatTraitement.resultat == Resultat.NONDETERMINE )
+then
+    // On récupère le ResultatTraitement associé à la demande
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // On met le résultat par défaut à ACCEPTEE
+    res.setResultat(Resultat.ACCEPTEE);
+end
+
+// Règle qui refuse la demande si le revenu annuel est trop faible
+rule "Emprunteur - revenu faible"
+when
+    // On sélectionne une DemandePret dont le revenu de l'emprunteur est <= au salaire minimal
+    $demande : DemandePret( demandeurPret.revenuAnnuel <= UtilitaireRegles.SALAIRE_MINIMAL )
+then
+    // On récupère le ResultatTraitement de la demande
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // On met le résultat à REFUSEE
+    res.setResultat(Resultat.REFUSEE);
+    // On ajoute un message expliquant que le salaire est trop faible
+    res.ajouteMessage(UtilitaireRegles.SALAIRE_TROP_FAIBLE);
+end
+
+// Règle qui refuse la demande si le score de crédit est insuffisant
+rule "Emprunteur - score de crédit faible"
+when
+    // On sélectionne une DemandePret dont le score de crédit est <= au score minimal
+    $demande : DemandePret( demandeurPret.scoreCredit <= UtilitaireRegles.SCORE_CREDIT_MINIMAL )
+then
+    // On récupère le ResultatTraitement de la demande
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // On met le résultat à REFUSEE
+    res.setResultat(Resultat.REFUSEE);
+    // On ajoute un message indiquant que le score de crédit est trop faible
+    res.ajouteMessage(UtilitaireRegles.SCORE_CREDIT_TROP_FAIBLE);
+end
+
+// Règle qui refuse la demande si le taux d'endettement est trop élevé
+rule "Emprunteur - taux d'endettement élevé"
+when
+    // On sélectionne une DemandePret dont le taux d'endettement dépasse le seuil autorisé
+    $demande : DemandePret( demandeurPret.tauxEndettement >= UtilitaireRegles.SEUIL_TAUX_ENDETTEMENT )
+then
+    // On récupère le ResultatTraitement de la demande
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // On met le résultat à REFUSEE
+    res.setResultat(Resultat.REFUSEE);
+    // On ajoute un message indiquant que le taux d'endettement est trop élevé
+    res.ajouteMessage(UtilitaireRegles.TAUX_ENDETTEMENT_TROP_ELEVE);
+end

@@ -1,0 +1,47 @@
+package ca.uqam.mgl7460.tp1.drools;
+
+unit PretsHypothecairesRuleUnitData;
+
+import ca.uqam.mgl7460.tp1.types.modeles.DemandePret;
+import ca.uqam.mgl7460.tp1.types.modeles.Resultat;
+import ca.uqam.mgl7460.tp1.types.modeles.ResultatTraitement;
+import ca.uqam.mgl7460.tp1.drools.UtilitaireRegles;
+
+// Règle : le ratio emprunt / valeur de la propriété est trop élevé
+rule "Prêt - ratio emprunt/valeur élevé"
+when
+    // On sélectionne une DemandePret dont le ratio emprunt/valeur dépasse le seuil autorisé.
+    $demande : DemandePret(
+        ratioEmpruntValeur > UtilitaireRegles.MAX_RATIO_EMPRUNT_VALEUR
+    )
+then
+    // On récupère l'objet ResultatTraitement associé à cette demande de prêt.
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // Le risque est jugé trop important → on change le résultat en REFUSEE.
+    res.setResultat(Resultat.REFUSEE);
+    // On ajoute un message explicite, centralisé dans UtilitaireRegles,
+    // pour expliquer que le ratio emprunt/valeur est trop élevé.
+    res.ajouteMessage(UtilitaireRegles.RATIO_EMPRUNT_VALEUR_TROP_ELEVE);
+end
+
+// Règle : la mise de fonds est insuffisante par rapport au montant du prêt
+rule "Prêt - mise de fonds faible"
+when
+    // On matche une DemandePret qui respecte deux conditions :
+    $demande : DemandePret(
+        // 1) Le montant du prêt doit être strictement positif
+        //    (on évite ainsi une division par zéro).
+        montantPret > 0,
+        // 2) Le ratio miseDeFonds / montantPret est inférieur au seuil minimal
+        //    défini dans UtilitaireRegles.MIN_POURCENTAGE_MISE_FONDS.
+        //    Exemple : si MIN_POURCENTAGE_MISE_FONDS = 0.2, il faut au moins 20 % de mise de fonds.
+        ( montantMiseDeFonds / montantPret ) < UtilitaireRegles.MIN_POURCENTAGE_MISE_FONDS
+    )
+then
+    // On récupère encore une fois le résultat de traitement de la demande.
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // Comme la mise de fonds est jugée insuffisante, on refuse la demande.
+    res.setResultat(Resultat.REFUSEE);
+    // On ajoute un message clair pour tracer que le problème vient de la mise de fonds.
+    res.ajouteMessage(UtilitaireRegles.TAUX_MISE_FONDS_TROP_FAIBLE);
+end

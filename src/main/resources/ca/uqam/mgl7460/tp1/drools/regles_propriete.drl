@@ -1,0 +1,25 @@
+package ca.uqam.mgl7460.tp1.drools;
+
+unit PretsHypothecairesRuleUnitData;
+
+import ca.uqam.mgl7460.tp1.types.modeles.ProvinceOuTerritoire;
+import ca.uqam.mgl7460.tp1.types.modeles.DemandePret;
+import ca.uqam.mgl7460.tp1.types.modeles.Resultat;
+import ca.uqam.mgl7460.tp1.types.modeles.ResultatTraitement;
+import ca.uqam.mgl7460.tp1.drools.UtilitaireRegles;
+
+// Refus automatique si la propriété associée à la demande n'est pas située au Québec
+rule "Propriété - hors Québec"
+when
+    // On sélectionne une DemandePret dont la province de la propriété est différente de QUEBEC
+    $demande : DemandePret(
+        propriete.adresse.province != ProvinceOuTerritoire.QUEBEC
+    )
+then
+    // On récupère le ResultatTraitement lié à cette demande
+    ResultatTraitement res = $demande.getResultatTraitement();
+    // On marque la demande comme REFUSEE
+    res.setResultat(Resultat.REFUSEE);
+    // On ajoute un message expliquant que la propriété est hors Québec
+    res.ajouteMessage(UtilitaireRegles.PROPRIETE_HORS_QUEBEC);
+end

@@ -1,0 +1,26 @@
+image: maven:3.9.9-eclipse-temurin-17
+
+stages:
+  - test
+
+variables:
+  MAVEN_OPTS: "-Dmaven.test.failure.ignore=false"
+
+cache:
+  key: "$CI_PROJECT_ID"
+  paths:
+    - .m2/repository
+
+maven-test:
+  stage: test
+  script:
+    - |
+      if [ -f pom.xml ]; then
+        mvn -B test
+      elif [ -d tp2-mgl7460 ]; then
+        cd tp2-mgl7460
+        mvn -B test
+      else
+        echo "Aucun pom.xml trouvé"
+        exit 1
+      fi
